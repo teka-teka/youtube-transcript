@@ -37,9 +37,29 @@ class TranscriptSegment(BaseModel):
 
 class TranscriptResponse(BaseModel):
     video_id: str
+    video_title: str
+    video_url: str
     transcript: list[TranscriptSegment]
     full_text: str
     available_languages: list[str]
+
+
+def get_video_title(video_id: str) -> str:
+    url = f"https://www.youtube.com/watch?v={video_id}"
+    ydl_opts = {
+        'quiet': True,
+        'no_warnings': True,
+        'skip_download': True,
+        'http_headers': {
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+        },
+    }
+    try:
+        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+            info = ydl.extract_info(url, download=False)
+            return info.get('title', 'Unknown Title')
+    except Exception:
+        return 'Unknown Title'
 
 
 def extract_video_id(url: str) -> str:
@@ -132,6 +152,7 @@ def get_transcript_with_ytdlp(video_id: str, language: Optional[str] = None) -> 
         
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
             info = ydl.extract_info(url, download=True)
+            video_title = info.get('title', 'Unknown Title')
             
             available_languages = []
             subtitles = info.get('subtitles', {})
@@ -189,6 +210,8 @@ def get_transcript_with_ytdlp(video_id: str, language: Optional[str] = None) -> 
             
             return TranscriptResponse(
                 video_id=video_id,
+                video_title=video_title,
+                video_url=url,
                 transcript=segments,
                 full_text=full_text,
                 available_languages=available_languages[:10]
@@ -232,8 +255,13 @@ async def get_transcript(request: TranscriptRequest):
         
         full_text = " ".join([segment.text for segment in segments])
         
+        video_title = get_video_title(video_id)
+        video_url = f"https://www.youtube.com/watch?v={video_id}"
+        
         return TranscriptResponse(
             video_id=video_id,
+            video_title=video_title,
+            video_url=video_url,
             transcript=segments,
             full_text=full_text,
             available_languages=available_languages

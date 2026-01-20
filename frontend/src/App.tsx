@@ -16,6 +16,8 @@ interface TranscriptSegment {
 
 interface TranscriptResponse {
   video_id: string
+  video_title: string
+  video_url: string
   transcript: TranscriptSegment[]
   full_text: string
   available_languages: string[]
@@ -87,9 +89,11 @@ function App() {
   const copyToClipboard = async () => {
     if (!transcript) return
 
-    const textToCopy = showTimestamps
+    const header = `${transcript.video_title}\n${transcript.video_url}\n\n`
+    const transcriptText = showTimestamps
       ? transcript.transcript.map(s => `[${formatTime(s.start)}] ${s.text}`).join('\n')
       : transcript.full_text
+    const textToCopy = header + transcriptText
 
     await navigator.clipboard.writeText(textToCopy)
     setCopied(true)
@@ -201,6 +205,12 @@ function App() {
             </CardHeader>
             <CardContent>
               <div className="bg-slate-900 rounded-lg p-4 max-h-96 overflow-y-auto">
+                <div className="mb-4 pb-4 border-b border-slate-700">
+                  <h3 className="text-white font-semibold text-lg">{transcript.video_title}</h3>
+                  <a href={transcript.video_url} target="_blank" rel="noopener noreferrer" className="text-blue-400 hover:text-blue-300 text-sm break-all">
+                    {transcript.video_url}
+                  </a>
+                </div>
                 {showTimestamps ? (
                   <div className="space-y-2">
                     {transcript.transcript.map((segment, index) => (
